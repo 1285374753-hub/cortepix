@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CortePix | Rede de Distribuição de Conteúdo Descentralizada</title>
+    
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.39/dist/lenis.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root {
+            --bg-base: #000000;
+            --bg-surface: #0a0a0c;
+            --glass-bg: rgba(28, 28, 30, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            
+            --text-primary: #F5F5F7;
+            --text-secondary: #86868B;
+            --text-tertiary: #515154;
+            --accent-color: #2997FF;
+            --error-color: #FF453A;
+            --warning-color: #FF9F0A;
+            --success-color: #32D74B;
+            
+            --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            
+            --space-xs: 8px;
+            --space-sm: 16px;
+            --space-md: 24px;
+            --space-lg: 32px;
+            --space-xl: 48px;
+            --space-2xl: 64px;
+            --space-3xl: 96px;
+
+            --radius-card: 24px;
+            --radius-pill: 100px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent; }
+
+        body { background-color: var(--bg-base); color: var(--text-primary); font-family: var(--font-stack); line-height: 1.6; font-size: 16px; overscroll-behavior-y: none; overflow-x: hidden; }
+
+        #canvas-particles { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+
+        .noise-overlay {
+            position: fixed; top: -50%; left: -50%; width: 200%; height: 200%; pointer-events: none; z-index: 9999; opacity: 0.04;
+            background-image: url('data:image/svg+xml;charset=utf-8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)"/%3E%3C/svg%3E');
+            animation: noise-jitter 0.2s infinite steps(2);
+        }
+        @keyframes noise-jitter { 0% { transform: translate(0, 0); } 10% { transform: translate(-2%, -2%); } 20% { transform: translate(-4%, 2%); } 30% { transform: translate(2%, -4%); } 40% { transform: translate(-2%, 6%); } 50% { transform: translate(-4%, 2%); } 60% { transform: translate(6%, 0); } 70% { transform: translate(0, 4%); } 80% { transform: translate(-6%, 0); } 90% { transform: translate(4%, 2%); } 100% { transform: translate(2%, 0); } }
+
+        .mobile-viewport { width: 100%; max-width: 430px; margin: 0 auto; position: relative; background: transparent; min-height: 100vh; border-left: 1px solid var(--glass-border); border-right: 1px solid var(--glass-border); z-index: 1; }
+
+        .ambient-glow { position: absolute; top: 5%; left: 50%; transform: translateX(-50%); width: 340px; height: 340px; background: radial-gradient(circle, rgba(41, 151, 255, 0.12) 0%, transparent 70%); filter: blur(48px); z-index: 0; pointer-events: none; }
+
+        h1 { font-size: 2.75rem; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; margin-bottom: var(--space-md); }
+        h2 { font-size: 2.125rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: var(--space-sm); }
+        h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: var(--space-xs); color: var(--text-primary); }
+        p { font-size: 1rem; font-weight: 400; color: var(--text-secondary); line-height: 1.6; }
+
+        .eyebrow { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-sm); display: block; }
+        .text-gradient { background: linear-gradient(135deg, #FFFFFF 0%, #86868B 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .section-padding { padding: var(--space-3xl) var(--space-md); position: relative; z-index: 2; }
+
+        .hero { height: 100vh; min-height: 750px; display: flex; flex-direction: column; justify-content: flex-end; padding: var(--space-xl) var(--space-md) var(--space-3xl); position: relative; }
+        .hero-image { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 75%; 
+            background-image: url('hero-bg.jpg'); 
+            background-size: cover; background-position: center; z-index: 0; 
+            opacity: 0.85; 
+            filter: brightness(1.2) contrast(1.1); 
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 40%, rgba(0,0,0,0) 100%); 
+            mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 40%, rgba(0,0,0,0) 100%); 
+        }
+        .hero-content { position: relative; z-index: 2; }
+        .hero p { font-size: 1.1rem; margin-bottom: var(--space-xl); color: rgba(255, 255, 255, 0.85); text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+
+        .btn-primary { display: flex; justify-content: center; align-items: center; width: 100%; padding: 20px; background: var(--text-primary); color: var(--bg-base); border-radius: var(--radius-pill); border: 1px solid transparent; text-decoration: none; font-size: 1.05rem; font-weight: 600; transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1); cursor: pointer; }
+        .btn-primary:active { transform: scale(0.96); }
+        .btn-primary.is-loading { background: transparent; border-color: var(--glass-border); color: var(--text-secondary); pointer-events: none; box-shadow: inset 0 0 20px rgba(255,255,255,0.02); }
+        .btn-primary.is-error { background: rgba(255, 69, 58, 0.08); border-color: rgba(255, 69, 58, 0.3); color: var(--error-color); pointer-events: none; text-shadow: 0 0 12px rgba(255, 69, 58, 0.4); }
+
+        .glass-card { background: var(--glass-bg); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); border: 1px solid var(--glass-border); border-radius: var(--radius-card); padding: var(--space-xl) var(--space-md); margin-bottom: var(--space-md); position: relative; z-index: 2; }
+
+        .bento-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-md); margin-top: var(--space-lg); }
+        .bento-item { 
+            position: relative;
+            background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: var(--radius-card); 
+            padding: var(--space-xl) var(--space-md);
+            overflow: hidden;
+            transition: all 0.5s cubic-bezier(0.2, 1, 0.2, 1);
+            z-index: 2;
+        }
+        .bento-item::before {
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(41, 151, 255, 0.15) 0%, transparent 60%);
+            opacity: 0; transition: opacity 0.5s; pointer-events: none;
+        }
+        .bento-item::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 1px rgba(255,255,255,0.05); pointer-events: none; }
+        .bento-item:hover { border-color: rgba(41, 151, 255, 0.4); transform: translateY(-4px); background: linear-gradient(135deg, rgba(41, 151, 255, 0.05) 0%, rgba(255,255,255,0.02) 100%); }
+        .bento-item:hover::before { opacity: 1; }
+        .bento-item h4 { font-size: 1.125rem; font-weight: 600; color: var(--text-primary); margin-bottom: var(--space-sm); display: flex; align-items: center; gap: 12px; letter-spacing: -0.01em; }
+        .bento-item h4::before { content: ''; width: 2px; height: 14px; background: var(--accent-color); border-radius: 2px; box-shadow: 0 0 8px var(--accent-color); }
+        .bento-item p { font-size: 0.95rem; color: var(--text-secondary); line-height: 1.7; }
+
+        .heatmap-container { position: relative; padding: var(--space-2xl) var(--space-md); overflow: hidden; margin-bottom: var(--space-lg); }
+        .heatmap-bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; background-image: radial-gradient(rgba(255, 255, 255, 0.15) 1px, transparent 1px); background-size: 16px 16px; opacity: 0.3; -webkit-mask-image: radial-gradient(ellipse at center, black 0%, transparent 80%); mask-image: radial-gradient(ellipse at center, black 0%, transparent 80%); }
+        .glow-node { position: absolute; border-radius: 50%; filter: blur(24px); animation: pulse-node 4s infinite alternate; }
+        .node-latam { top: 40%; left: 10%; width: 80px; height: 80px; background: rgba(255, 69, 58, 0.4); } 
+        .node-sea { top: 60%; right: 10%; width: 120px; height: 120px; background: rgba(41, 151, 255, 0.3); animation-delay: 1.5s; } 
+        @keyframes pulse-node { 0% { transform: scale(0.8); opacity: 0.5; } 100% { transform: scale(1.2); opacity: 1; } }
+
+        .metric-wrap { text-align: left; position: relative; z-index: 2; }
+        .metric-number { font-size: 5rem; font-weight: 300; letter-spacing: -0.04em; color: var(--text-primary); line-height: 1; margin-bottom: var(--space-sm); font-variant-numeric: tabular-nums; }
+        .desc-highlight { font-size: 0.95rem; line-height: 1.6; color: var(--text-secondary); margin-top: var(--space-md); padding-left: 16px; border-left: 2px solid var(--accent-color); }
+
+        .simulator-card { border-color: rgba(41, 151, 255, 0.3); background: radial-gradient(circle at 50% -20%, rgba(41, 151, 255, 0.1), transparent 70%), var(--glass-bg); padding: var(--space-md); overflow: hidden; }
+        .sim-video-wrap { width: 100%; height: 210px; background: rgba(0,0,0,0.5); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: var(--space-md); border: 1px solid rgba(255,255,255,0.05); }
+        .sim-video-box { position: relative; width: 100%; height: 100%; background-image: url('https://images.unsplash.com/photo-1542204165-65bf26472b9b?q=80&w=800&auto=format&fit=crop'); background-size: cover; background-position: center; border-radius: 8px; overflow: hidden; transition: box-shadow 0.3s; }
+        .sim-video-box::before { content: 'LIVE REC 04:12:00'; position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,0.6); padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-family: monospace; color: rgba(255,255,255,0.8); z-index: 2; }
+        .sim-video-box::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,0.3); z-index: 1; }
+        .sim-subtitles { position: absolute; bottom: 20px; left: 0; width: 100%; text-align: center; font-size: 0.9rem; font-weight: 800; color: #FFF; text-shadow: 0 2px 4px rgba(0,0,0,0.8); z-index: 3; opacity: 0; transform: translateY(10px); }
+        .ai-scanner { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent-color); box-shadow: 0 0 20px 4px var(--accent-color); display: none; z-index: 10; }
+        .sim-label { font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); margin-bottom: var(--space-xs); display: block; }
+        .sim-timeline { height: 36px; background: rgba(255,255,255,0.03); border-radius: 8px; position: relative; margin-bottom: var(--space-md); border: 1px solid var(--glass-border); display: flex; align-items: center; overflow: hidden;}
+        .sim-timeline-wave { width: 100%; height: 16px; background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 20" xmlns="http://www.w3.org/2000/svg"><path d="M0,10 Q5,0 10,10 T20,10 T30,10 T40,10 T50,5 T60,15 T70,10 T80,10 T90,10 T100,10" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="2"/></svg>') repeat-x; background-size: auto 100%; opacity: 0.5;}
+        .sim-highlight-clip { position: absolute; left: 62%; width: 18%; height: 100%; background: rgba(41, 151, 255, 0.2); border-left: 2px solid var(--accent-color); border-right: 2px solid var(--accent-color); box-shadow: inset 0 0 10px rgba(41, 151, 255, 0.3); }
+        .sim-dashboard { display: none; padding-top: var(--space-md); border-top: 1px solid var(--glass-border); margin-top: var(--space-md); animation: fadeIn 0.5s ease forwards; }
+        .dash-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; }
+        .dash-label { font-size: 0.85rem; color: var(--text-secondary); }
+        .dash-value { font-size: 1.4rem; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .revenue-model { background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.03) 0%, transparent 100%); border-top: 1px solid var(--glass-border); border-bottom: 1px solid var(--glass-border); padding: var(--space-3xl) var(--space-md); margin-top: var(--space-lg); text-align: left; }
+        .rev-flow { display: flex; flex-direction: column; gap: var(--space-md); margin-top: var(--space-xl); }
+        .rev-card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-card); padding: var(--space-lg) var(--space-md); display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 2;}
+        .rev-label { display: flex; flex-direction: column; max-width: 60%; }
+        .rev-label strong { color: var(--text-primary); font-size: 1.05rem; font-weight: 600; }
+        .rev-label span { color: var(--text-secondary); font-size: 0.85rem; margin-top: 6px; }
+        .rev-data { font-size: 1.8rem; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+        .rev-card.highlight { border-color: rgba(41, 151, 255, 0.4); background: rgba(41, 151, 255, 0.08); box-shadow: 0 8px 32px rgba(41, 151, 255, 0.1); }
+        .rev-card.highlight .rev-data { color: var(--accent-color); font-size: 2.1rem; }
+        .rev-arrow { color: var(--text-tertiary); font-size: 1.5rem; height: 24px; display: flex; align-items: center; justify-content: center; }
+
+        .cta-section { padding: var(--space-3xl) var(--space-md) var(--space-2xl); text-align: left; border-top: 1px solid var(--glass-border); }
+        .scarcity-alert { font-family: monospace; font-size: 0.8rem; color: var(--warning-color); margin-bottom: var(--space-md); padding: 12px 16px; background: rgba(255, 159, 10, 0.08); border: 1px solid rgba(255, 159, 10, 0.2); border-radius: 8px; text-shadow: 0 0 8px rgba(255, 159, 10, 0.3); line-height: 1.5; animation: terminal-blink 2.5s infinite; }
+        .scarcity-alert span { font-weight: 700; color: var(--text-primary); }
+        @keyframes terminal-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+        .input-field { width: 100%; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--glass-border); padding: 20px var(--space-md); border-radius: var(--radius-pill); color: var(--text-primary); font-size: 1rem; margin-bottom: var(--space-md); outline: none; transition: all 0.3s ease; font-family: monospace; }
+        .input-field:focus { border-color: var(--accent-color); background: rgba(41, 151, 255, 0.05); }
+        .input-field::placeholder { color: var(--text-tertiary); font-family: var(--font-stack); }
+        .legal-footer { padding: 0 var(--space-md) var(--space-2xl); text-align: left; }
+        .legal-footer p { font-size: 0.75rem; color: var(--text-tertiary); margin-bottom: var(--space-xs); line-height: 1.5; }
+
+    </style>
+</head>
+<body>
+
+<canvas id="canvas-particles"></canvas>
+<div class="noise-overlay"></div>
+
+<div class="mobile-viewport">
+    
+    <div class="ambient-glow"></div>
+
+    <section class="hero gsap-reveal">
+        <div class="hero-image"></div>
+        <div class="hero-content">
+            <span class="eyebrow">Protocolo de Produção</span>
+            <h1 class="text-gradient">
+                Intuição Humana.<br>
+                Poder da IA.
+            </h1>
+            <p>Rede de distribuição de vídeo descentralizada. Capture momentos virais com sua intuição e deixe nossa IA processar o lucro.</p>
+            <a href="#join" class="btn-primary" id="trigger-test">Testar Acesso</a>
+        </div>
+    </section>
+
+    <section class="section-padding" style="padding-top: 0;">
+        <div class="gsap-fade-up">
+            <span class="eyebrow">Reconstrução Comercial</span>
+            <h2>Libere Poder, Monopolize o Tráfego.</h2>
+            <p style="margin-bottom: var(--space-md);">Máquinas entendem pixels, mas só humanos entendem o "Cringe" e a "Zoeira". Monetize sua intuição e torne-se um caçador de virais com as maiores comissões da rede.</p>
+        </div>
+        
+        <div class="glass-card gsap-fade-up">
+            <h3 style="color: var(--accent-color);">Motor de Ganhos Crowdsourced</h3>
+            <p style="color: rgba(255, 255, 255, 0.85);">Criadores injetam o conteúdo bruto. Nós globais usam sua percepção nativa para travar janelas virais. Nossa IA cuida do trabalho sujo: rastreamento facial, corte 9:16 e legendas dinâmicas.</p>
+        </div>
+    </section>
+
+    <section class="section-padding" style="padding-top: 0;">
+        <div class="gsap-fade-up" style="margin-bottom: var(--space-md);">
+            <span class="eyebrow" style="color: var(--accent-color);">Sandbox Interativo</span>
+            <h2>Fluxo de Ganhos</h2>
+            <p>Transforme-se em um nó e experimente o ciclo simplificado de extração de valor via PIX.</p>
+        </div>
+
+        <div class="glass-card simulator-card gsap-fade-up">
+            <div class="sim-video-wrap">
+                <div class="sim-video-box" id="sim-video">
+                    <div class="ai-scanner" id="ai-scanner"></div>
+                    <div class="sim-subtitles" id="sim-subs">QUE GOLAAAAAAAAAÇO! 🤯⚽️</div>
+                </div>
+            </div>
+
+            <div id="sim-controls">
+                <span class="sim-label">1. Bloqueie o pico viral (01:23:10 - 01:24:00)</span>
+                <div class="sim-timeline">
+                    <div class="sim-timeline-wave"></div>
+                    <div class="sim-highlight-clip"></div>
+                </div>
+
+                <span class="sim-label">2. Injetar isca estruturada</span>
+                <input type="text" class="input-field" style="padding: 12px 16px; border-radius: 12px; margin-bottom: 24px; font-family: var(--font-stack);" value="Casimiro ficou maluco com esse gol! 😂" readonly>
+
+                <button class="btn-primary" id="btn-corte" style="border-radius: 12px; font-size: 1rem; background: var(--text-primary); color: var(--bg-base);">✂️ Corte! (Extração & IA)</button>
+            </div>
+
+            <div class="sim-dashboard" id="sim-dashboard">
+                <div class="dash-row">
+                    <span class="dash-label">Visualizações TikTok/Kwai</span>
+                    <span class="dash-value" id="sim-views">0</span>
+                </div>
+                <div class="dash-row">
+                    <span class="dash-label">Liquidação PIX (30%)</span>
+                    <span class="dash-value" style="color: var(--success-color);">R$ <span id="sim-pix">0.00</span></span>
+                </div>
+                <button class="btn-primary" style="margin-top: 16px; border-radius: 12px; background: rgba(255,255,255,0.05); color: var(--text-primary); pointer-events: none;">Ganhos enviados via Smart Contract</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="heatmap-container gsap-fade-up">
+        <div class="heatmap-bg"></div>
+        <div class="glow-node node-latam"></div>
+        <div class="glow-node node-sea"></div>
+        
+        <div class="metric-wrap">
+            <span class="eyebrow">Distribuição Global</span>
+            <div class="metric-number text-gradient" id="counterTarget">0</div>
+            <p style="font-size: 1.1rem; font-weight: 500; color: var(--text-primary);">Nativos Digitais em Tempo Real</p>
+            <p class="desc-highlight">
+                Estamos convertendo a vasta força de trabalho ociosa da América Latina e do Sudeste Asiático em uma super-rede de distribuição em nuvem, realizando milhares de liquidações instantâneas via PIX.
+            </p>
+        </div>
+    </section>
+
+    <section class="revenue-model gsap-fade-up">
+        <span class="eyebrow">Lógica de Liquidação</span>
+        <h2>Modelo de Valor</h2>
+        <p>A rede utiliza contratos inteligentes para distribuir os lucros automaticamente conforme o desempenho viral.</p>
+        <div class="rev-flow">
+            <div class="rev-card gsap-rev-item">
+                <div class="rev-label"><strong>Tráfego Atingido</strong><span>Visualizações Agregadas</span></div>
+                <div class="rev-data" id="revViews">0</div>
+            </div>
+            <div class="rev-arrow gsap-rev-item">↓</div>
+            <div class="rev-card gsap-rev-item">
+                <div class="rev-label"><strong>Pool de Ativos</strong><span>Baseado em Incentivos</span></div>
+                <div class="rev-data"><span id="revTotal">0</span><span style="margin-left:4px; opacity:0.6;">⊙</span></div>
+            </div>
+            <div class="rev-arrow gsap-rev-item">↓</div>
+            <div class="rev-card highlight gsap-rev-item">
+                <div class="rev-label"><strong style="color: var(--accent-color);">Divisão do Nó</strong><span>Cota de 30% da Conta</span></div>
+                <div class="rev-data"><span id="revUser">0</span><span style="margin-left:4px; opacity:0.6;">⊙</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-padding">
+        <div class="gsap-fade-up">
+            <span class="eyebrow">Prevenção e Consenso</span>
+            <h2>Mecanismos do Ecossistema</h2>
+        </div>
+        <div class="bento-grid">
+            <div class="bento-item gsap-fade-up">
+                <h4>Primeiro a Chegar (First-Mover)</h4>
+                <p>Um "corte" viral é bloqueado assim que é extraído. Isso estimula a audiência a vigiar as lives desde o primeiro segundo.</p>
+            </div>
+            <div class="bento-item gsap-fade-up">
+                <h4>Teste de Tráfego (A/B)</h4>
+                <p>Múltiplas chamadas para o mesmo clipe são testadas. A versão com melhor CTR ganha o impulsionamento total da rede.</p>
+            </div>
+            <div class="bento-item gsap-fade-up">
+                <h4>Pontuação do Curador</h4>
+                <p>Produzir "lixo" reduz seu peso no nó. Criadores de sucessos virais sobem de nível e recebem ofertas exclusivas de MCNs.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta-section gsap-fade-up" id="join">
+        <h2 class="text-gradient" style="font-size: 2.75rem; margin-bottom: var(--space-md);">Inicie sua Rede.</h2>
+        
+        <div class="scarcity-alert">
+            [ Rede Gênesis: Acesso limitado para testadores convidados. Vagas restantes: <span id="slots-count">142</span> / 5.000 ]
+        </div>
+
+        <input type="text" class="input-field" id="auth-input" placeholder="Aguardando comando... / Escanear Código_" readonly>
+        <button class="btn-primary" id="btn-submit" style="margin-bottom: var(--space-xl);">Verificar e Acessar</button>
+    </section>
+
+    <footer class="legal-footer gsap-fade-up">
+        <p>1. O sistema não garante taxas de conversão absolutas para nós individuais.</p>
+        <p>2. Sujeito às restrições de idade e termos de uso das plataformas Kwai/TikTok.</p>
+        <p>3. Liquidações PIX processadas através de gateways parceiros autorizados.</p>
+        <p>4. CortePix mantém o direito total de interpretação das regras do motor.</p>
+        <p style="margin-top: var(--space-md); color: rgba(255,255,255,0.2);">Copyright © 2026 CortePix. Todos os direitos reservados.</p>
+    </footer>
+
+</div>
+
+<script>
+    // Canvas Particles
+    const canvas = document.getElementById('canvas-particles');
+    const ctx = canvas.getContext('2d');
+    let width, height, particles;
+    function initParticles() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        particles = [];
+        const particleCount = window.innerWidth < 768 ? 40 : 120;
+        for (let i = 0; i < particleCount; i++) {
+            particles.push({
+                x: Math.random() * width, y: Math.random() * height,
+                r: Math.random() * 1.5 + 0.5,
+                dx: (Math.random() - 0.5) * 0.15, dy: (Math.random() - 0.5) * 0.15 - 0.1,
+                alpha: Math.random() * 0.3 + 0.05
+            });
+        }
+    }
+    function drawParticles() {
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = 'rgba(255, 255, 255, 1)';
+        particles.forEach(p => {
+            ctx.globalAlpha = p.alpha;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+            p.x += p.dx; p.y += p.dy;
+            if (p.x < 0) p.x = width; if (p.x > width) p.x = 0;
+            if (p.y < 0) p.y = height; if (p.y > height) p.y = 0;
+        });
+        requestAnimationFrame(drawParticles);
+    }
+    initParticles(); drawParticles(); window.addEventListener('resize', initParticles);
+
+    // Lenis & GSAP
+    const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), direction: 'vertical', smooth: true });
+    function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.fromTo(".hero h1", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 1.2, ease: "power3.out", delay: 0.1 });
+    gsap.fromTo(".hero p", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: "power2.out", delay: 0.3 });
+    gsap.fromTo(".hero .btn-primary", { y: 15, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: "power2.out", delay: 0.5 });
+
+    const revealElements = gsap.utils.toArray('.gsap-fade-up');
+    revealElements.forEach(el => { gsap.fromTo(el, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 1.2, ease: "power2.out", scrollTrigger: { trigger: el, start: "top 85%", toggleActions: "play none none reverse" }}); });
+
+    ScrollTrigger.create({
+        trigger: ".heatmap-container", start: "top 85%",
+        onEnter: () => {
+            const target = document.getElementById("counterTarget");
+            gsap.to({ val: 0 }, { val: 50000, duration: 2.5, ease: "power3.out", onUpdate: function() { target.innerText = Math.floor(this.targets()[0].val).toLocaleString() + "+"; }});
+        }
+    });
+
+    ScrollTrigger.create({
+        trigger: ".revenue-model", start: "top 75%",
+        onEnter: () => {
+            const tl = gsap.timeline();
+            tl.to({ val: 0 }, { val: 1000000, duration: 1.8, ease: "expo.out", onUpdate: function() { document.getElementById("revViews").innerText = Math.floor(this.targets()[0].val).toLocaleString(); }})
+              .to({ val: 0 }, { val: 5000, duration: 1.2, ease: "power2.out", onUpdate: function() { document.getElementById("revTotal").innerText = Math.floor(this.targets()[0].val).toLocaleString(); }}, "-=0.8")
+              .to({ val: 0 }, { val: 1500, duration: 1.5, ease: "back.out(1.2)", onUpdate: function() { document.getElementById("revUser").innerText = Math.floor(this.targets()[0].val).toLocaleString(); }}, "-=0.6");
+            gsap.fromTo(".gsap-rev-item", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, stagger: 0.15, ease: "power2.out" });
+        }
+    });
+
+    // Sandbox Interaction
+    const btnCorte = document.getElementById('btn-corte');
+    const simControls = document.getElementById('sim-controls');
+    const aiScanner = document.getElementById('ai-scanner');
+    const simVideoBox = document.getElementById('sim-video');
+    const simSubs = document.getElementById('sim-subs');
+    const simDashboard = document.getElementById('sim-dashboard');
+    const simViews = document.getElementById('sim-views');
+    const simPix = document.getElementById('sim-pix');
+
+    if(btnCorte) {
+        btnCorte.addEventListener('click', () => {
+            btnCorte.disabled = true;
+            const tl = gsap.timeline();
+            tl.to(simControls, { opacity: 0, height: 0, duration: 0.6, ease: "power2.inOut", onComplete: () => simControls.style.display = 'none' })
+            .call(() => { aiScanner.style.display = 'block'; })
+            .to(aiScanner, { top: "100%", duration: 1.2, yoyo: true, repeat: 1, ease: "linear" }, "+=0.2")
+            .to(simVideoBox, { width: "130px", height: "100%", duration: 1, ease: "expo.inOut" }, "-=1.8")
+            .to(simSubs, { opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.5)" }, "-=0.5")
+            .call(() => { aiScanner.style.display = 'none'; simDashboard.style.display = 'block'; })
+            .to({val: 0}, { val: 1250430, duration: 3.5, ease: "power4.out", onUpdate: function() { simViews.innerText = Math.floor(this.targets()[0].val).toLocaleString(); } }, "+=0.2")
+            .to({val: 0}, { val: 450.75, duration: 3.5, ease: "power4.out", onUpdate: function() { simPix.innerText = this.targets()[0].val.toFixed(2); } }, "-=3.2");
+        });
+    }
+
+    // Scarcity Logic
+    let currentSlots = 142;
+    const slotsEl = document.getElementById('slots-count');
+    function dropSlot() {
+        if (currentSlots <= 12) return; 
+        if (Math.random() > 0.3) {
+            currentSlots -= (Math.random() > 0.8 ? 2 : 1);
+            slotsEl.innerText = currentSlots;
+            gsap.fromTo(slotsEl, { color: "#FFF", scale: 1.3 }, { color: "var(--text-primary)", scale: 1, duration: 0.4, ease: "power2.out" });
+        }
+        setTimeout(dropSlot, Math.random() * 9000 + 3000);
+    }
+    setTimeout(dropSlot, 4000);
+
+    // Spotlight Effect
+    const bentoItems = document.querySelectorAll('.bento-item');
+    bentoItems.forEach(item => {
+        item.addEventListener('mousemove', e => {
+            const rect = item.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / item.clientWidth) * 100;
+            const y = ((e.clientY - rect.top) / item.clientHeight) * 100;
+            item.style.setProperty('--mouse-x', `${x}%`);
+            item.style.setProperty('--mouse-y', `${y}%`);
+        });
+    });
+
+    // Auth Code Injection
+    const triggerBtn = document.getElementById('trigger-test');
+    const authInput = document.getElementById('auth-input');
+    const submitBtn = document.getElementById('btn-submit');
+    let isAuthCodeGenerated = false;
+
+    function generateHash() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let hash = '0x';
+        for (let i = 0; i < 16; i++) hash += chars.charAt(Math.floor(Math.random() * chars.length));
+        return hash;
+    }
+
+    function triggerTypewriterEffect() {
+        if (isAuthCodeGenerated) return;
+        isAuthCodeGenerated = true;
+        const finalCode = generateHash();
+        authInput.value = '';
+        authInput.style.backgroundColor = 'rgba(41, 151, 255, 0.1)';
+        authInput.style.borderColor = 'var(--accent-color)';
+        let i = 0;
+        const typingInterval = setInterval(() => {
+            authInput.value += finalCode.charAt(i);
+            i++;
+            if (i >= finalCode.length) {
+                clearInterval(typingInterval);
+                setTimeout(() => { authInput.style.backgroundColor = ''; }, 300);
+            }
+        }, 30);
+    }
+
+    triggerBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        lenis.scrollTo('#join', { duration: 1.5, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+        setTimeout(() => { triggerTypewriterEffect(); }, 800);
+    });
+
+    ScrollTrigger.create({ trigger: "#join", start: "top 80%", onEnter: () => { triggerTypewriterEffect(); } });
+
+    submitBtn.addEventListener('click', () => {
+        if (!authInput.value) return;
+        submitBtn.classList.add('is-loading');
+        submitBtn.innerHTML = 'Validando no Servidor...';
+        gsap.to(submitBtn, { x: 2, duration: 0.05, yoyo: true, repeat: 5 });
+        setTimeout(() => {
+            submitBtn.classList.remove('is-loading');
+            submitBtn.classList.add('is-error');
+            submitBtn.innerHTML = 'Erro: Capacidade do servidor esgotada.';
+            gsap.fromTo(submitBtn, { opacity: 0.5 }, { opacity: 1, duration: 0.2, ease: "steps(2)" });
+        }, 2800);
+    });
+</script>
+</body>
+</html>
